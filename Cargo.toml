@@ -1,0 +1,29 @@
+[package]
+name = "yake-next"
+version = "0.1.0"
+edition = "2021"
+description = "HTML-aware, corpus-informed, stopword-free, calibrated [0,1] keyphrase extraction in Rust — a principled improvement over YAKE"
+license = "MIT"
+readme = "README.md"
+keywords = ["nlp", "keyphrase", "keyword-extraction", "yake", "gbdt"]
+categories = ["text-processing", "algorithms"]
+exclude = ["data/", "scripts/"]
+
+[features]
+default = []
+# Optional static multilingual embeddings via Model2Vec (e.g., minishlab/potion-multilingual-128M)
+model2vec = ["dep:model2vec-rs"]
+
+[dependencies]
+dom_smoothie = "0.14"
+english-pos-tagger = "0.2"
+scraper = "0.23"
+unicode-segmentation = "1.12"
+whatlang = "0.18"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+model2vec-rs = { version = "0.4", optional = true }
+
+[dev-dependencies]
+yake-rust = "1.0.3"
