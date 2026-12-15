@@ -1,6 +1,6 @@
 [package]
 name = "yake-next"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "HTML-aware, corpus-informed, stopword-free, calibrated [0,1] keyphrase extraction in Rust — a principled improvement over YAKE"
 license = "MIT"
@@ -19,7 +19,7 @@ model2vec = ["dep:model2vec-rs"]
 [dependencies]
 dom_smoothie = "0.14"
 english-pos-tagger = "0.2"
-scraper = "0.23"
+scraper = "0.29"
 unicode-segmentation = "1.12"
 whatlang = "0.18"
 serde = { version = "1.0", features = ["derive"] }
