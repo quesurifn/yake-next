@@ -663,3 +663,43 @@ fn test_vbg_noun_left_context_syntactic_guard() {
         "NOUN + VBG + NOUN ('machine learning competitions') must survive"
     );
 }
+
+#[test]
+fn test_extraction_is_deterministic_across_runs_under_ties() {
+    // Construct copy with many symmetric equal-priority candidates and a tight `max_candidates` cut
+    // so any HashMap iteration-order dependence immediately flakes across repeated runs.
+    let copy = "\
+Alpha quartz, beta cobalt, gamma nickel, delta copper, epsilon zinc, zeta silver, \
+eta platinum, theta titanium, iota tungsten, kappa bronze, lambda brass, mu chrome, \
+nu granite, xi basalt, omicron marble, pi slate, rho sandstone, sigma limestone, \
+tau obsidian, upsilon jasper, phi onyx, chi opal, psi amber, omega jade. \
+Each mineral sample is catalogued under identical inspection rules with equal priority.";
+
+    let mut cfg = Config::default();
+    cfg.top_k = 10;
+    cfg.max_candidates = 12;
+    cfg.min_score = 0.0;
+    let ext = Extractor::pretrained_en(cfg).expect("pretrained EN extractor should load");
+    let doc = DocumentInput::plain_text(copy, SourceType::Generic);
+
+    let baseline: Vec<(String, String, u64)> = ext
+        .extract(&doc)
+        .keyphrases
+        .into_iter()
+        .map(|k| (k.text, k.canonical, k.score.to_bits()))
+        .collect();
+    assert!(!baseline.is_empty());
+
+    for run in 0..25 {
+        let cur: Vec<(String, String, u64)> = ext
+            .extract(&doc)
+            .keyphrases
+            .into_iter()
+            .map(|k| (k.text, k.canonical, k.score.to_bits()))
+            .collect();
+        assert_eq!(
+            cur, baseline,
+            "run {run} diverged from baseline under HashMap randomization"
+        );
+    }
+}

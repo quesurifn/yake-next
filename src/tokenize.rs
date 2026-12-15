@@ -278,11 +278,13 @@ pub fn extract_candidates(
     // Choose cleanest display form & compute lead-body corroboration
     for cand in candidates.values_mut() {
         if let Some((best_surface, _)) = cand.surface_counts.iter().max_by(|(sa, ca), (sb, cb)| {
-            ca.cmp(cb).then_with(|| {
-                let ua = sa.chars().filter(|c| c.is_uppercase()).count();
-                let ub = sb.chars().filter(|c| c.is_uppercase()).count();
-                ua.cmp(&ub)
-            })
+            ca.cmp(cb)
+                .then_with(|| {
+                    let ua = sa.chars().filter(|c| c.is_uppercase()).count();
+                    let ub = sb.chars().filter(|c| c.is_uppercase()).count();
+                    ua.cmp(&ub)
+                })
+                .then_with(|| sb.cmp(sa))
         }) {
             cand.display = best_surface.clone();
         }
@@ -988,6 +990,7 @@ fn merge_proper_noun_coreferences(candidates: &mut HashMap<String, CandidateStat
         }
     }
 
+    merges.sort();
     for (full_key, short_key) in merges {
         if let Some(short) = candidates.remove(&short_key) {
             if let Some(full) = candidates.get_mut(&full_key) {
@@ -1112,14 +1115,14 @@ fn compute_discounted_in_doc_pmi(
 /// Works identically on 1-paragraph plain-text news articles and multi-section HTML pages.
 fn compute_cooccurrence_pagerank(candidates: &mut HashMap<String, CandidateStats>) {
     let mut keys: Vec<String> = candidates.keys().cloned().collect();
-    if keys.len() > 160 {
-        keys.sort_by(|a, b| {
-            let ca = &candidates[a];
-            let cb = &candidates[b];
-            (cb.total_tf + cb.sentences.len() * 2).cmp(&(ca.total_tf + ca.sentences.len() * 2))
-        });
-        keys.truncate(160);
-    }
+    keys.sort_by(|a, b| {
+        let ca = &candidates[a];
+        let cb = &candidates[b];
+        (cb.total_tf + cb.sentences.len() * 2)
+            .cmp(&(ca.total_tf + ca.sentences.len() * 2))
+            .then_with(|| a.cmp(b))
+    });
+    keys.truncate(160);
     let m = keys.len();
     if m == 0 {
         return;

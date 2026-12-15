@@ -1,6 +1,6 @@
 [package]
 name = "yake-next"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "HTML-aware, corpus-informed, stopword-free, calibrated [0,1] keyphrase extraction in Rust — a principled improvement over YAKE"
 license = "MIT"

@@ -195,7 +195,12 @@ impl Extractor {
         // Apply MMR diversity + nested-fragment suppression while preserving calibrated [0, 1] probabilities
         let selected = select_mmr(scored, self.config.top_k, self.config.mmr_lambda);
         let mut keyphrases: Vec<Keyphrase> = selected.into_iter().map(|(kp, _)| kp).collect();
-        keyphrases.sort_by(|a, b| b.score.total_cmp(&a.score));
+        keyphrases.sort_by(|a, b| {
+            b.score
+                .total_cmp(&a.score)
+                .then_with(|| a.text.cmp(&b.text))
+                .then_with(|| a.canonical.cmp(&b.canonical))
+        });
 
         ExtractionResult {
             keyphrases,
@@ -233,6 +238,8 @@ impl Extractor {
             let pa = prefilter_priority(a, &self.corpus, &lang.lang_code, input.source_type);
             let pb = prefilter_priority(b, &self.corpus, &lang.lang_code, input.source_type);
             pb.total_cmp(&pa)
+                .then_with(|| a.display.cmp(&b.display))
+                .then_with(|| a.canonical.cmp(&b.canonical))
         });
         cand_list.truncate(self.config.max_candidates);
 

@@ -258,6 +258,8 @@ pub fn pool_semantic_variants(
             + if b.in_any_heading() { 5 } else { 0 }
             + b.ngram_len;
         sb.cmp(&sa)
+            .then_with(|| a.display.cmp(&b.display))
+            .then_with(|| a.canonical.cmp(&b.canonical))
     });
 
     let mut clusters: Vec<(CandidateStats, Vec<f32>)> = Vec::with_capacity(ordered.len());
@@ -347,7 +349,11 @@ pub fn select_mmr<T>(
 
     // 1. Sort candidates by calibrated intrinsic relevance score descending
     let mut ordered = items;
-    ordered.sort_by(|a, b| b.score.total_cmp(&a.score));
+    ordered.sort_by(|a, b| {
+        b.score
+            .total_cmp(&a.score)
+            .then_with(|| a.canonical.cmp(&b.canonical))
+    });
 
     // 2. Partition candidates into concept clusters (single-linkage with distinct-entity guard)
     let mut clusters: Vec<Vec<MmrCandidate<T>>> = Vec::new();
@@ -380,6 +386,7 @@ pub fn select_mmr<T>(
                 let ra = representative_quality(a, cluster_peak_score);
                 let rb = representative_quality(b, cluster_peak_score);
                 ra.total_cmp(&rb)
+                    .then_with(|| b.canonical.cmp(&a.canonical))
             })
             .unwrap();
         reps.push(best);
